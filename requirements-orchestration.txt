@@ -9,3 +9,10 @@
 -r requirements.txt
 
 prefect==3.7.8
+
+# Pin transitivo: prefect 3.7.8 usa Body(min_items=...) (alias Pydantic v1) en
+# prefect/server/api/concurrency_limits_v2.py. fastapi 0.165 ya no lo acepta y
+# el flow revienta al importar (TypeError). 0.143.1 es la ultima version
+# verificada en CI. Sacar este pin al subir prefect a una version que use
+# min_length.
+fastapi==0.143.1
