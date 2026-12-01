@@ -57,3 +57,9 @@ jobs:
           git commit -m "chore(data): refresh thesportsdb medallion"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
+
+      # Va DESPUES del commit a proposito: las ligas sanas ya quedaron
+      # publicadas, y recien ahi se falla el run para que llegue el mail.
+      # Antes una liga caida era solo un WARNING en el log con el run en verde.
+      - name: Fallar si alguna liga no devolvio datos
+        run: python -m pipelines.ingest_status

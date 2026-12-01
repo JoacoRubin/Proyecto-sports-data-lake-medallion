@@ -10,19 +10,21 @@ from config import DIR_EQUIPOS_BRONZE, DIR_PARTIDOS_BRONZE, LIGAS
 from bronze.extractors import extraer_equipos, extraer_partidos
 from bronze.loaders import guardar_equipos_bronze, guardar_partidos_bronze
 from bronze.schemas import inicializar_tabla_equipos, inicializar_tabla_partidos
+from pipelines.ingest_status import guardar_ligas_fallidas
 from utils.delta import mostrar_resumen_tabla
 
 logger = logging.getLogger(__name__)
 
 
-def _extraer_todas_las_ligas() -> tuple[pd.DataFrame, pd.DataFrame]:
+def _extraer_todas_las_ligas() -> tuple[pd.DataFrame, pd.DataFrame, list[dict]]:
     """Extrae equipos y partidos de todas las ligas configuradas y los concatena.
 
-    Una liga que falle (sin datos, error de red) se registra y se saltea, sin
-    abortar el resto de la ingesta.
+    Una liga que falle (sin datos, error de red) se saltea sin abortar el resto,
+    y se devuelve en la lista de fallidas para que el workflow pueda alertar.
     """
     dfs_equipos: list[pd.DataFrame] = []
     dfs_partidos: list[pd.DataFrame] = []
+    fallidas: list[dict] = []
 
     for liga in LIGAS:
         try:
@@ -30,6 +32,7 @@ def _extraer_todas_las_ligas() -> tuple[pd.DataFrame, pd.DataFrame]:
             dfs_partidos.append(extraer_partidos(liga["id"], liga["temporada"]))
         except Exception as e:  # noqa: BLE001 — una liga caída no debe frenar el resto
             logger.warning("Liga '%s' omitida: %s", liga["nombre"], e)
+            fallidas.append({"liga": liga["nombre"], "error": str(e)})
 
     if not dfs_partidos:
         raise RuntimeError("Ninguna liga devolvió datos. Abortando ingesta bronze.")
@@ -40,7 +43,7 @@ def _extraer_todas_las_ligas() -> tuple[pd.DataFrame, pd.DataFrame]:
     partidos = pd.concat(dfs_partidos, ignore_index=True).drop_duplicates(
         subset=["id_evento", "fecha_extraccion"], keep="first"
     )
-    return equipos, partidos
+    return equipos, partidos, fallidas
 
 
 def ejecutar() -> None:
@@ -54,7 +57,8 @@ def ejecutar() -> None:
     inicializar_tabla_equipos(DIR_EQUIPOS_BRONZE)
     inicializar_tabla_partidos(DIR_PARTIDOS_BRONZE)
 
-    equipos, partidos = _extraer_todas_las_ligas()
+    equipos, partidos, fallidas = _extraer_todas_las_ligas()
+    guardar_ligas_fallidas(fallidas)
 
     guardar_equipos_bronze(equipos,  DIR_EQUIPOS_BRONZE)
     guardar_partidos_bronze(partidos, DIR_PARTIDOS_BRONZE)

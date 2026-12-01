@@ -76,6 +76,10 @@ DIR_PARTIDOS_FOOTBALLDATA_BRONZE = "data/bronze/footballdata/partidos"
 
 
 # Rutas bronze
+# Ligas que fallaron en la ultima ingesta bronze (ver pipelines/ingest_status.py).
+# No se commitea: es una senal para el workflow, no parte del data lake.
+RUTA_LIGAS_FALLIDAS = "data/_status/ligas_fallidas.json"
+
 DIR_EQUIPOS_BRONZE  = "data/bronze/thesportsdb/equipos"
 DIR_PARTIDOS_BRONZE = "data/bronze/thesportsdb/partidos"
 
