@@ -17,10 +17,11 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # API
-# La key "3" es la clave pública de test de TheSportsDB: sirve como default para
-# que el proyecto funcione sin configuración (por ej. en un deploy). Para datos
-# completos se puede definir THESPORTSDB_API_KEY con una key premium.
-API_KEY  = os.getenv("THESPORTSDB_API_KEY", "3")
+# La key "123" es la clave pública de test de TheSportsDB: sirve como default
+# para que el proyecto funcione sin configuración (por ej. en un deploy). Para
+# datos completos se puede definir THESPORTSDB_API_KEY con una key premium.
+# (La key "3" anterior fue deshabilitada por TheSportsDB y devuelve 403.)
+API_KEY  = os.getenv("THESPORTSDB_API_KEY", "123")
 URL_BASE = f"https://www.thesportsdb.com/api/v1/json/{API_KEY}"
 
 LIGA_NOMBRE = os.getenv("THESPORTSDB_LIGA")
@@ -30,7 +31,7 @@ TEMPORADA   = os.getenv("THESPORTSDB_TEMPORADA")
 # -----------------------------------------------------------------------------
 # Ligas del pipeline batch (multi-liga).
 #
-# La API key pública "3" limita eventsseason a 5 partidos y search_all_teams a
+# La API key pública de test limita eventsseason a 5 partidos y search_all_teams a
 # 10 equipos POR liga. Para enriquecer el data lake se ingiere un conjunto de
 # ligas: cada una aporta sus 5 partidos y sus 10 equipos.
 #
