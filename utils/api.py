@@ -9,6 +9,19 @@ import requests
 
 logger = logging.getLogger(__name__)
 
+# Ante 429 sin Retry-After se espera una ventana completa de rate limit: el
+# backoff generico (1s, 2s) cae dentro de la misma ventana y la liga se pierde.
+ESPERA_RATE_LIMIT_S = 60
+
+
+def _segundos_de_espera(error: requests.RequestException, intento: int) -> float:
+    """429 -> Retry-After (o ventana completa); resto -> backoff exponencial."""
+    respuesta = getattr(error, "response", None)
+    if respuesta is not None and respuesta.status_code == 429:
+        retry_after = respuesta.headers.get("Retry-After", "")
+        return int(retry_after) if retry_after.isdigit() else ESPERA_RATE_LIMIT_S
+    return 2 ** (intento - 1)
+
 
 def obtener_datos_api(
     url_base: str,
@@ -24,7 +37,8 @@ def obtener_datos_api(
         endpoint: ruta relativa (ej. '/search_all_teams.php').
         parametros: query params como diccionario.
         campo_datos: clave del JSON donde están los datos.
-        max_reintentos: intentos máximos ante fallos transitorios (1s → 2s → 4s).
+        max_reintentos: intentos máximos ante fallos transitorios (1s → 2s → 4s;
+            ante 429 se respeta Retry-After o se espera ESPERA_RATE_LIMIT_S).
 
     Returns:
         JSON deserializado (dict o list).
@@ -44,7 +58,7 @@ def obtener_datos_api(
         except requests.RequestException as error:
             ultimo_error = error
             if intento < max_reintentos:
-                espera = 2 ** (intento - 1)
+                espera = _segundos_de_espera(error, intento)
                 logger.warning(
                     "Intento %d/%d fallido. Reintentando en %ds...",
                     intento, max_reintentos, espera,

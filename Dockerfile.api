@@ -21,7 +21,7 @@ WORKDIR /app
 # `-r requirements-core.txt` (no requirements.txt: ese arrastra streamlit y
 # plotly, que esta API nunca importa), asi que los dos tienen que estar antes
 # del pip install.
-COPY requirements-core.txt requirements-api.txt .
+COPY constraints.txt requirements-core.txt requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 
 # El servicio necesita config.py, ml/, utils/, services/ y los modelos ya

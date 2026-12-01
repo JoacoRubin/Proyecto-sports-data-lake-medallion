@@ -17,6 +17,10 @@ service.key
 # nadie, se queda huerfana. Ver .github/workflows/refresh-*.yml: son los que
 # mantienen esto actualizado, el dashboard nunca deberia generarlo el solo.
 
+# Senal de la ultima ingesta para el workflow (pipelines/ingest_status.py),
+# no es parte del data lake.
+data/_status/
+
 # Python
 __pycache__/
 *.pyc

@@ -21,7 +21,7 @@ WORKDIR /var/task
 # codigo para no invalidar la cache de pip en cada cambio. requirements-api
 # depende de requirements-core.txt, no de requirements.txt (ese arrastra
 # streamlit+plotly, ~135MB que esta imagen nunca necesita).
-COPY requirements-core.txt requirements-api.txt requirements-lambda.txt .
+COPY constraints.txt requirements-core.txt requirements-api.txt requirements-lambda.txt .
 RUN pip install --no-cache-dir -r requirements-lambda.txt
 
 # Necesita config.py, ml/, utils/, services/ y los datos versionados en
