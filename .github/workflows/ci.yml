@@ -51,6 +51,20 @@ jobs:
         with:
           python-version: "3.14"
 
+      # Falla si alguien toco un requirements-*.txt sin regenerar constraints.txt:
+      # un lock desactualizado deja transitivas sin fijar, que es justo lo que
+      # tumbo el refresh diario (fastapi 0.165 vs prefect 3.7.8).
+      - name: Verificar que constraints.txt este al dia
+        run: |
+          python -m pip install uv==0.12.3
+          uv pip compile requirements-dev.txt --universal --python-version 3.14 --no-annotate \
+            --custom-compile-command "uv pip compile requirements-dev.txt --universal --python-version 3.14 --no-annotate -o constraints.txt" \
+            -o constraints.txt -q
+          git diff --exit-code constraints.txt || {
+            echo "::error file=constraints.txt::constraints.txt desactualizado. Regeneralo con el comando de su cabecera y commitealo."
+            exit 1
+          }
+
       - name: Instalar dependencias de desarrollo (nucleo + api + tests)
         run: python -m pip install -r requirements-dev.txt
 
